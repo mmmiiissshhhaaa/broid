@@ -35,6 +35,7 @@ struct Engine {
             }
             try store.save(set)
         }
+        set.finished = false
         progress(.named(set))
 
         let offsets = ScanPlan.offsets(duration: set.info.duration, named: set.named ?? [],
@@ -43,6 +44,7 @@ struct Engine {
         // Answers already saved cost nothing; the audio is only fetched when
         // something new has to be asked.
         func check(_ offset: Double, _ speed: Double) async throws -> ClipResult {
+            try Task.checkCancellation()
             if let saved = set.clips.first(where: { $0.offset == offset && $0.speed == speed }) {
                 return saved
             }
@@ -82,6 +84,8 @@ struct Engine {
                                 ? later : run.start - ScanPlan.recheck, speed)
             progress(.confirming(done: index + 1, total: once.count, set))
         }
+        set.finished = true
+        try store.save(set)
         return set
     }
 }

@@ -16,7 +16,8 @@ enum Assembler {
             guard let play = ScanPlan.mainPlay(track, in: comments) else { return nil }
             return Entry(start: play.lowerBound, end: play.upperBound,
                          artist: track.artist, title: track.title, source: .listener,
-                         trusted: track.confident, note: track.note, link: nil)
+                         trusted: track.confident, note: track.note, link: nil,
+                         quote: quote(track, comments: comments, near: play))
         }
         for hit in runs(clips) {
             if let i = entries.firstIndex(where: { entry in
@@ -70,6 +71,15 @@ enum Assembler {
             rows[b].from = change
         }
         return rows
+    }
+
+    /// The cited comment that best shows where the name came from.
+    private static func quote(_ track: NamedTrack, comments: [Comment],
+                              near play: ClosedRange<Double>) -> String? {
+        let title = key(track.title.isEmpty ? track.artist : track.title)
+        let cited = track.comments.filter(comments.indices.contains).map { comments[$0] }
+        let best = cited.first { play.contains($0.position) && key($0.text).contains(title) } ?? cited.first
+        return best.map { "Listener at \(clock($0.position)): “\($0.text)”" }
     }
 
     /// One row per play: a track that comes back within a few minutes, say

@@ -2,7 +2,8 @@
 
 Paste a SoundCloud DJ set link, get its tracklist.
 
-The engine works from the command line; the Mac window comes next.
+Open **Broid**, paste a link and press Find tracks. Your API key can be added
+in Settings (⌘,). The same engine also runs from the command line:
 
 ```
 ./broid <soundcloud link> [--refresh] [--all]

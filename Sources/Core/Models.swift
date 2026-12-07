@@ -67,6 +67,8 @@ struct Entry: Codable, Equatable {
     var trusted: Bool
     var note: String
     var link: String?
+    /// The listener comment that named it.
+    var quote: String? = nil
     /// When the track would have begun, going by where in it Shazam matched.
     var began: Double? = nil
     /// Estimate of when it played, filled in once the whole list is known.

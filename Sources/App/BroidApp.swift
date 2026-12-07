@@ -1,0 +1,98 @@
+import SwiftUI
+
+struct BroidApp: App {
+    @StateObject private var model = AppModel()
+
+    init() { Font.registerBroid() }
+
+    var body: some Scene {
+        Window("Broid", id: "main") {
+            RootView(model: model)
+                .frame(minWidth: 860, minHeight: 560)
+                .tint(.teal_)
+                .font(.broid(13))
+        }
+        .defaultSize(width: 1060, height: 700)
+        .commands {
+            CommandGroup(replacing: .newItem) {
+                Button("New Set") { model.selection = nil }.keyboardShortcut("n")
+            }
+        }
+        Settings { SettingsView() }
+    }
+}
+
+struct RootView: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        NavigationSplitView {
+            Sidebar(model: model)
+                .navigationSplitViewColumnWidth(min: 200, ideal: 232, max: 300)
+        } detail: {
+            if let set = model.selected {
+                TracklistView(model: model, set: set).id(set.info.id)
+            } else {
+                StartView(model: model)
+            }
+        }
+    }
+}
+
+struct Sidebar: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        List(selection: $model.selection) {
+            Button { model.selection = nil } label: {
+                Label("New set", systemImage: "plus").font(.broid(13, .semibold))
+            }
+            .buttonStyle(.plain)
+            .padding(.vertical, 4)
+
+            Section("Recent") {
+                ForEach(model.sets, id: \.info.id) { set in
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(set.info.title).font(.broid(13, .semibold)).lineLimit(1)
+                        Text("\(set.info.uploader) · \(clock(set.info.duration))")
+                            .font(.broid(11)).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    .padding(.vertical, 3)
+                    .tag(set.info.id)
+                    .contextMenu {
+                        Button("Remove", role: .destructive) { model.delete(set.info.id) }
+                            .disabled(model.job?.id == set.info.id)
+                    }
+                }
+            }
+        }
+    }
+}
+
+struct SettingsView: View {
+    @State private var key = ""
+    @State private var status = ""
+
+    var body: some View {
+        Form {
+            SecureField("Anthropic API key", text: $key)
+            HStack {
+                Text(status).foregroundStyle(.secondary)
+                Spacer()
+                Button("Save") {
+                    do {
+                        try Keys.save(key)
+                        key = ""
+                        status = "Saved to your Keychain."
+                    } catch {
+                        status = error.localizedDescription
+                    }
+                }
+                .disabled(key.isEmpty)
+            }
+        }
+        .padding(20)
+        .frame(width: 420)
+        .task { if await Keys.read() != nil { status = "A key is already saved." } }
+    }
+}

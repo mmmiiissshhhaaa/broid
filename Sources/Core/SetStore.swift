@@ -9,6 +9,8 @@ struct SavedSet: Codable {
     /// What reading the comments cost, in dollars.
     var commentCost: Double?
     var clips: [ClipResult] = []
+    /// false or missing while a scan still has parts to listen to.
+    var finished: Bool?
 
     var tracklist: [Entry] {
         Assembler.tracklist(named: named ?? [], comments: info.comments,
@@ -30,9 +32,19 @@ struct SetStore {
         (try? Data(contentsOf: file(id))).flatMap { try? JSONDecoder().decode(SavedSet.self, from: $0) }
     }
 
+    /// Most recently worked on first.
     func all() -> [SavedSet] {
-        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-        return files.compactMap { load(id: $0.deletingPathExtension().lastPathComponent) }
+        let files = (try? FileManager.default.contentsOfDirectory(
+            at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        func changed(_ file: URL) -> Date {
+            (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
+        }
+        return files.sorted { changed($0) > changed($1) }
+            .compactMap { load(id: $0.deletingPathExtension().lastPathComponent) }
+    }
+
+    func delete(id: String) {
+        try? FileManager.default.removeItem(at: file(id))
     }
 
     func save(_ set: SavedSet) throws {
