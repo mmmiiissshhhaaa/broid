@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+	<!-- Needs a provisioning profile, which is what carries the ShazamKit grant. -->
+	<key>keychain-access-groups</key>
+	<array><string>$(AppIdentifierPrefix)com.michaelpopov.broid</string></array>
+</dict></plist>
