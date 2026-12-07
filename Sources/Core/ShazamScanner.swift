@@ -116,6 +116,7 @@ final class ShazamScanner {
         let title: String = item?.title ?? ""
         let skew: Float = item?.frequencySkew ?? 0
         let link: URL? = item?.appleMusicURL ?? item?.webURL
-        return ClipResult.Match(artist: artist, title: title, skew: Double(skew), link: link?.absoluteString)
+        return ClipResult.Match(artist: artist, title: title, skew: Double(skew), link: link?.absoluteString,
+                                position: item?.matchOffset)
     }
 }

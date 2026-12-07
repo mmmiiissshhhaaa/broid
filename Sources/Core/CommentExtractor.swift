@@ -70,6 +70,17 @@ enum CommentExtractor {
         return try JSONDecoder().decode(Answer.self, from: Data(text.utf8)).tracks
     }
 
+    /// Dollars for one reply, at Sonnet 5.5's $2 in and $10 out per million tokens.
+    static func cost(_ response: Data) -> Double? {
+        struct Reply: Decodable {
+            struct Usage: Decodable { let input_tokens: Int; let output_tokens: Int }
+            let usage: Usage
+        }
+        guard let usage = (try? JSONDecoder().decode(Reply.self, from: response))?.usage else { return nil }
+        let dollars: Int = usage.input_tokens * 2 + usage.output_tokens * 10
+        return Double(dollars) / 1_000_000
+    }
+
     /// Drops anything whose name isn't in the comments it cites, so an invented
     /// track can't get through.
     static func verified(_ tracks: [NamedTrack], comments: [Comment]) -> [NamedTrack] {
@@ -85,8 +96,7 @@ enum CommentExtractor {
         }
     }
 
-    static func tracks(title: String, comments: [Comment], key: String) async throws -> [NamedTrack] {
-        guard !comments.isEmpty else { return [] }
+    static func tracks(title: String, comments: [Comment], key: String) async throws -> ([NamedTrack], Double?) {
         var request = URLRequest(url: URL(string: "https://api.anthropic.com/v1/messages")!)
         request.httpMethod = "POST"
         request.timeoutInterval = 600
@@ -100,7 +110,7 @@ enum CommentExtractor {
         while true {
             let (data, response) = try await URLSession.shared.data(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            if status == 200 { return verified(try parse(data), comments: comments) }
+            if status == 200 { return (verified(try parse(data), comments: comments), cost(data)) }
             // Busy or overloaded is worth another try; a bad key is not.
             if (status == 429 || status >= 500), !waits.isEmpty {
                 try await Task.sleep(for: .seconds(waits.removeFirst()))

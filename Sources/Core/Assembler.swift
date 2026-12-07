@@ -29,6 +29,7 @@ enum Assembler {
                 entries[i].start = min(entries[i].start, hit.start)
                 entries[i].end = max(entries[i].end, hit.end)
                 entries[i].link = entries[i].link ?? hit.link
+                entries[i].began = entries[i].began ?? hit.began
                 if key(entries[i].artist) != key(hit.artist) {
                     let other = "Shazam says \(hit.artist) - \(hit.title)."
                     if !entries[i].note.contains(other) {
@@ -39,14 +40,60 @@ enum Assembler {
                 entries.append(hit)
             }
         }
-        entries.sort { ($0.start, $0.end) < ($1.start, $1.end) }
+        entries = deduped(entries.sorted { ($0.start, $0.end) < ($1.start, $1.end) })
         entries += unknowns(entries, duration: duration)
-        return entries.sorted { ($0.start, $0.end) < ($1.start, $1.end) }
+        return estimated(entries.sorted { ($0.start, $0.end) < ($1.start, $1.end) },
+                         duration: duration)
+    }
+
+    /// Estimates when each listed track played. The change to the next one is
+    /// where Shazam's position in the track says it began, if that falls between
+    /// the two; otherwise halfway between the last sign of one and the first
+    /// sign of the next. (A DJ can start a track partway in, so check first.)
+    private static func estimated(_ entries: [Entry], duration: Double) -> [Entry] {
+        var rows = entries
+        for i in rows.indices {
+            (rows[i].from, rows[i].to) = (rows[i].start, rows[i].end)
+        }
+        let listed = rows.indices.filter { rows[$0].listed }
+        guard let first = listed.first, let last = listed.last else { return rows }
+        rows[first].from = 0
+        rows[last].to = duration
+        for (a, b) in zip(listed, listed.dropFirst()) {
+            let (last, next) = (rows[a].end, rows[b].start)
+            var change = next
+            if last < next {
+                change = (last + next) / 2
+                if let began = rows[b].began, (last...next).contains(began) { change = began }
+            }
+            rows[a].to = change
+            rows[b].from = change
+        }
+        return rows
+    }
+
+    /// One row per play: a track that comes back within a few minutes, say
+    /// either side of a blend, never stopped. One-offs don't count either way.
+    private static func deduped(_ entries: [Entry]) -> [Entry] {
+        var rows: [Entry] = []
+        for entry in entries {
+            if entry.listed, let i = rows.lastIndex(where: {
+                $0.listed && sameTitle($0.title, entry.title) && key($0.artist) == key(entry.artist)
+                    && entry.start - $0.end <= ScanPlan.playGap
+            }) {
+                rows[i].end = max(rows[i].end, entry.end)
+                rows[i].trusted = rows[i].trusted || entry.trusted
+                if rows[i].source != entry.source { rows[i].source = .both }
+            } else {
+                rows.append(entry)
+            }
+        }
+        return rows
     }
 
     /// Joins repeated matches into plays and judges how far to trust each.
     static func runs(_ clips: [ClipResult]) -> [Entry] {
-        var open: [(entry: Entry, count: Int)] = []
+        var open: [(entry: Entry, last: Double)] = []
         for clip in clips.sorted(by: { $0.offset < $1.offset }) {
             guard let match = clip.match else { continue }
             let end = clip.offset + ScanPlan.clipLength
@@ -55,18 +102,21 @@ enum Assembler {
                     && clip.offset - $0.entry.end <= joinGap
             }) {
                 open[i].entry.end = end
-                open[i].count += 1
+                open[i].last = clip.offset
             } else {
+                // The DJ's speed decides how long the track's first part took.
+                let rate = (1 + match.skew) / clip.speed
                 open.append((Entry(start: clip.offset, end: end, artist: match.artist,
                                    title: match.title, source: .shazam, trusted: false,
-                                   note: "", link: match.link), 1))
+                                   note: "", link: match.link,
+                                   began: match.position.map { clip.offset - $0 / rate }), clip.offset))
             }
         }
         return open.map { run in
             var entry = run.entry
-            // Tracks play for minutes: a real one is heard more than once,
-            // while chance matches almost never repeat.
-            entry.trusted = run.count >= 2
+            // Tracks play for minutes: a real one is still there half a minute
+            // later, while a chance match on a loop or vocal is gone.
+            entry.trusted = run.last - entry.start >= ScanPlan.proofGap
             if !entry.trusted { entry.note = "Heard once; probably a chance match." }
             return entry
         }

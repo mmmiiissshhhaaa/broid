@@ -43,6 +43,8 @@ struct ClipResult: Codable, Equatable {
         /// How far the audio's pitch is from the released recording; 0 is exact.
         let skew: Double
         let link: String?
+        /// Where in the released track the clip matched, in seconds.
+        var position: Double? = nil
     }
 }
 
@@ -55,6 +57,7 @@ enum Source: String, Codable {
 
 /// One row of the finished tracklist.
 struct Entry: Codable, Equatable {
+    /// First and last moment there's evidence for it.
     var start: Double
     var end: Double
     var artist: String
@@ -64,6 +67,11 @@ struct Entry: Codable, Equatable {
     var trusted: Bool
     var note: String
     var link: String?
+    /// When the track would have begun, going by where in it Shazam matched.
+    var began: Double? = nil
+    /// Estimate of when it played, filled in once the whole list is known.
+    var from = 0.0
+    var to = 0.0
 
     /// Shazam one-offs are kept but left out of the tracklist.
     var listed: Bool { source != .shazam || trusted }

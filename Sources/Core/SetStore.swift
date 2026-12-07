@@ -6,6 +6,8 @@ struct SavedSet: Codable {
     var info: SetInfo
     /// nil until the comments have been read.
     var named: [NamedTrack]?
+    /// What reading the comments cost, in dollars.
+    var commentCost: Double?
     var clips: [ClipResult] = []
 
     var tracklist: [Entry] {

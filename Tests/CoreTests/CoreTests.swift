@@ -77,7 +77,7 @@ final class CommentTests: XCTestCase {
 }
 
 final class AssemblerTests: XCTestCase {
-    func testTrustNeedsASecondMatch() {
+    func testTrustNeedsAMatchHalfAMinuteLater() {
         let entries = Assembler.runs([
             clip(0, "A", "one", skew: 0.001),
             clip(300, "B", "two", skew: 0.04),
@@ -87,6 +87,29 @@ final class AssemblerTests: XCTestCase {
         XCTAssertEqual(entries.map(\.trusted), [false, false, true, false])
         XCTAssertEqual(entries.map(\.listed), [false, false, true, false])
         XCTAssertEqual(entries[2].end, 642)
+    }
+    func testListensTooCloseTogetherProveNothing() {
+        XCTAssertEqual(Assembler.runs([clip(0, "A", "one"), clip(15, "A", "one")]).map(\.trusted), [false])
+    }
+    func testAnEnclosedOneOffIsHidden() {
+        let list = Assembler.tracklist(named: [], comments: [], clips: [
+            clip(0, "A", "one"), clip(30, "B", "two"), clip(60, "A", "one"),
+        ], duration: 90)
+        XCTAssertEqual(list.filter(\.listed).map(\.title), ["one"])
+    }
+    func testSongPositionPlacesTheChangeWhenItFits() {
+        func at(_ offset: Double, _ title: String, position: Double) -> ClipResult {
+            ClipResult(offset: offset, speed: 1,
+                       match: .init(artist: "x", title: title, skew: 0, link: nil, position: position))
+        }
+        func start(position: Double) -> Double {
+            Assembler.tracklist(named: [], comments: [], clips: [
+                clip(0, "A", "one"), clip(30, "A", "one"),
+                at(150, "two", position: position), at(180, "two", position: position + 30),
+            ], duration: 240).filter(\.listed)[1].from
+        }
+        XCTAssertEqual(start(position: 60), 90)   // began between the two
+        XCTAssertEqual(start(position: 140), 96)  // implausible: halfway instead
     }
     func testAgreementMergesAndKeepsTheListenersName() {
         let list = Assembler.tracklist(
@@ -103,6 +126,24 @@ final class AssemblerTests: XCTestCase {
             named: [named("A", "one", [0])], comments: [comment(400, "A - one")],
             clips: [clip(420, "B", "two"), clip(450, "B", "two")], duration: 900)
         XCTAssertEqual(list.map(\.source), [.unknown, .listener, .shazam, .unknown])
+    }
+    func testATrackThatComesBackAfterABlendIsListedOnce() {
+        let list = Assembler.tracklist(named: [], comments: [], clips: [
+            clip(0, "A", "one"), clip(30, "A", "one"),
+            clip(60, "B", "two"), clip(90, "B", "two"),
+            clip(180, "A", "one"), clip(210, "A", "one"),
+        ], duration: 240)
+        XCTAssertEqual(list.map(\.title), ["one", "two"])
+        XCTAssertEqual(list[0].end, 222)
+    }
+    func testTracksChangeOverHalfwayAndFillTheSet() {
+        let list = Assembler.tracklist(named: [], comments: [], clips: [
+            clip(30, "A", "one"), clip(60, "A", "one"),
+            clip(100, "C", "chance"),
+            clip(132, "B", "two"), clip(162, "B", "two"),
+        ], duration: 200).filter(\.listed)
+        XCTAssertEqual(list.map(\.from), [0, 102])
+        XCTAssertEqual(list.map(\.to), [102, 200])
     }
     func testSavedSetsRoundTrip() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

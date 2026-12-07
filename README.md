@@ -16,9 +16,14 @@ The engine works from the command line; the Mac window comes next.
 3. **Shazam fills in:** ShazamKit checks a 12 s clip from every 30 s the
    comments don't cover, one request every 3.2 s, then retries the misses at
    other speeds. The copy in Downloads is used if there is one.
-4. **Double-check:** a track Shazam heard once is checked again 15 s later.
-5. **Merge:** comments win. A Shazam track is listed only if two clips agree or
-   a comment names it too. `--all` shows the one-off matches.
+4. **Double-check:** a track Shazam heard once is checked again 45 s later.
+5. **Merge:** comments win. A Shazam track is listed only if it is heard at
+   two points at least 30 s apart, or a comment names it too. `--all` shows the
+   one-off matches.
+
+The from and to times are estimates. The change between two tracks comes from
+where in the new track Shazam matched, when that is plausible, and is otherwise
+halfway between the last sign of one and the first sign of the next.
 
 Results are saved in `~/Library/Application Support/Broid/sets`, so a rerun or
 an interrupted scan repeats nothing. `--refresh` reads the comments again.

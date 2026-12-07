@@ -27,8 +27,12 @@ struct Engine {
             set.info = info
             set.named = nil
             progress(.readingComments(count: info.comments.count))
-            set.named = info.comments.isEmpty ? [] : try await CommentExtractor.tracks(
-                title: info.title, comments: info.comments, key: try await apiKey())
+            set.named = []
+            set.commentCost = 0
+            if !info.comments.isEmpty {
+                (set.named, set.commentCost) = try await CommentExtractor.tracks(
+                    title: info.title, comments: info.comments, key: try await apiKey())
+            }
             try store.save(set)
         }
         progress(.named(set))
@@ -69,12 +73,13 @@ struct Engine {
             }
             progress(.retrying(done: index + 1, total: missed.count, set))
         }
-        // Third pass: listen again just after each one-off match.
+        // Third pass: listen again a little way from each one-off match.
         let once = Assembler.runs(set.clips.filter { offsets.contains($0.offset) }).filter { !$0.trusted }
         for (index, run) in once.enumerated() {
             let speed = set.clips.first { $0.offset == run.start && $0.match != nil }?.speed ?? 1
-            let later = run.start + 15
-            _ = try await check(later <= set.info.duration - ScanPlan.clipLength ? later : run.start - 15, speed)
+            let later = run.start + ScanPlan.recheck
+            _ = try await check(later <= set.info.duration - ScanPlan.clipLength
+                                ? later : run.start - ScanPlan.recheck, speed)
             progress(.confirming(done: index + 1, total: once.count, set))
         }
         return set

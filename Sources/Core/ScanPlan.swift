@@ -4,6 +4,11 @@ import Foundation
 enum ScanPlan {
     static let step = 30.0
     static let clipLength = 12.0
+    /// A Shazam track counts once it has been heard at points this far apart;
+    /// closer listens mostly re-read the same audio.
+    static let proofGap = 30.0
+    /// How far from a one-off match to listen again.
+    static let recheck = 45.0
     /// Mentions further apart than this are separate plays (or a late comment).
     static let playGap = 300.0
 

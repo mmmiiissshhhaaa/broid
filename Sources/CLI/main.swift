@@ -29,7 +29,9 @@ do {
         switch progress {
         case .fetching: print("Fetching the set…")
         case .readingComments(let count): print("Reading \(count) comments…")
-        case .named(let set): print("Comments name \(set.named?.count ?? 0) tracks.")
+        case .named(let set):
+            let cost = set.commentCost.map { String(format: " (Claude cost $%.3f)", $0) } ?? ""
+            print("Comments name \(set.named?.count ?? 0) tracks\(cost).")
         case .gettingAudio(let downloading): print(downloading ? "Downloading the audio…" : "Using the copy in Downloads.")
         case .scanning(let done, let total, _) where done % 10 == 0 || done == total:
             print("Shazam \(done)/\(total)")
@@ -46,7 +48,7 @@ do {
         let name = entry.source == .unknown ? "ID"
             : "\(entry.artist.isEmpty ? "?" : entry.artist) - \(entry.title.isEmpty ? "?" : entry.title)"
         let source = entry.source == .unknown ? "" : "  [\(entry.source.rawValue)\(entry.trusted ? "" : ", possible")]"
-        print("\(clock(entry.start))  \(name)\(source)")
+        print("\(clock(entry.from)) – \(clock(entry.to))  \(name)\(source)")
     }
     let hidden = entries.filter { !$0.listed }.count
     if !all && hidden > 0 { print("\n\(hidden) one-off matches hidden (--all shows them).") }
