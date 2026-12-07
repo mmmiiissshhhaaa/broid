@@ -1,22 +1,38 @@
 # Broid
 
-A Mac app: paste a SoundCloud DJ set link, get its tracklist.
+Paste a SoundCloud DJ set link, get its tracklist.
 
-## Plan
+The engine works from the command line; the Mac window comes next.
 
-1. **Fetch** – comments and metadata with `yt-dlp`; audio with DownCloud's
-   download script, or the copy already in Downloads.
-2. **Comments (primary)** – Claude Sonnet 5.5 pulls track names out of the
-   timestamped comments, pairs replies with questions and merges repeats.
-   Every name must cite the comment it came from.
-3. **Shazam (gaps only)** – comments win. Skip any 30 s segment with a
-   confident comment name, and the segments between two mentions of the same
-   track. Check the rest with a 12 s clip each, one request about every 3 s,
-   backing off on errors. Results are saved per set.
-4. **Merge** – each row is a listener ID or a Shazam ID; gaps stay "ID".
+```
+./broid <soundcloud link> [--refresh] [--all]
+```
 
-## Build order
+## How it works
 
-Comment parsing test, ShazamKit test, window mock, engine, app.
+1. **Fetch** the set's details and timestamped comments with `yt-dlp`.
+2. **Comments first:** Claude Sonnet 5.5 pulls out the tracks listeners name.
+   A name that isn't in the comments it cites is thrown away.
+3. **Shazam fills in:** ShazamKit checks a 12 s clip from every 30 s the
+   comments don't cover, one request every 3.2 s, then retries the misses at
+   other speeds. The copy in Downloads is used if there is one.
+4. **Double-check:** a track Shazam heard once is checked again 15 s later.
+5. **Merge:** comments win. A Shazam track is listed only if two clips agree or
+   a comment names it too. `--all` shows the one-off matches.
 
-API keys live in the macOS Keychain, never in this repo.
+Results are saved in `~/Library/Application Support/Broid/sets`, so a rerun or
+an interrupted scan repeats nothing. `--refresh` reads the comments again.
+
+## Setup
+
+- `brew install yt-dlp ffmpeg`
+- Xcode, signed in to the developer team, with ShazamKit enabled on the app ID
+  `com.michaelpopov.broid`
+- An Anthropic API key in the Keychain:
+  `security add-generic-password -a "$USER" -s broid-anthropic -w`
+
+## Tests
+
+```
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test
+```

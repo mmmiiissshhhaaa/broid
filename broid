@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Build Broid and run it:  ./broid <soundcloud link> [--refresh]
+set -euo pipefail
+cd "$(dirname "$0")"
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+if ! xcodebuild -project Broid.xcodeproj -scheme Broid -destination "platform=macOS,arch=$(uname -m)" \
+    -allowProvisioningUpdates -derivedDataPath build build > build.log 2>&1; then
+  grep 'error:' build.log >&2 || tail -20 build.log >&2
+  exit 1
+fi
+exec build/Build/Products/Debug/Broid.app/Contents/MacOS/Broid "$@"

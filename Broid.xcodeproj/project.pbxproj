@@ -3,21 +3,24 @@
 	archiveVersion = 1;
 	objectVersion = 77;
 	objects = {
-		A1 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = ShazamTest.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Broid.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A2 = {isa = PBXFileSystemSynchronizedRootGroup; path = Sources; sourceTree = "<group>"; };
-		A3 = {isa = PBXGroup; children = (A2, A4); sourceTree = "<group>"; };
+		A3 = {isa = PBXGroup; children = (A2, A5, A4); sourceTree = "<group>"; };
 		A4 = {isa = PBXGroup; children = (A1); name = Products; sourceTree = "<group>"; };
+		A5 = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = scdl.sh; sourceTree = "<group>"; };
 		B1 = {isa = PBXSourcesBuildPhase; files = (); };
-		C1 = {isa = PBXNativeTarget; name = ShazamTest; productName = ShazamTest; productReference = A1; productType = "com.apple.product-type.application"; buildPhases = (B1); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (A2); buildConfigurationList = D1; };
+		B2 = {isa = PBXResourcesBuildPhase; files = (B3); };
+		B3 = {isa = PBXBuildFile; fileRef = A5; };
+		C1 = {isa = PBXNativeTarget; name = Broid; productName = Broid; productReference = A1; productType = "com.apple.product-type.application"; buildPhases = (B1, B2); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (A2); buildConfigurationList = D1; };
 		P1 = {isa = PBXProject; attributes = {LastUpgradeCheck = 2630; }; buildConfigurationList = D2; mainGroup = A3; productRefGroup = A4; targets = (C1); compatibilityVersion = "Xcode 16.0"; };
 		E1 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {
-			CODE_SIGN_ENTITLEMENTS = ShazamTest.entitlements;
+			CODE_SIGN_ENTITLEMENTS = Broid.entitlements;
 			CODE_SIGN_IDENTITY = "Apple Development";
 			CODE_SIGN_STYLE = Automatic;
 			DEVELOPMENT_TEAM = 2XJ38KD73V;
 			GENERATE_INFOPLIST_FILE = YES;
 			PRODUCT_BUNDLE_IDENTIFIER = com.michaelpopov.broid;
-			PRODUCT_NAME = ShazamTest;
+			PRODUCT_NAME = Broid;
 		}; };
 		E2 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {SDKROOT = macosx; MACOSX_DEPLOYMENT_TARGET = 26.0; SWIFT_VERSION = 5.0; }; };
 		D1 = {isa = XCConfigurationList; buildConfigurations = (E1); defaultConfigurationName = Debug; };

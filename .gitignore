@@ -7,3 +7,5 @@ DerivedData/
 .env
 *.p8
 xcuserdata/
+.build/
+build.log
