@@ -49,10 +49,11 @@ struct TracklistView: View {
     }
 
     private func header(_ tracks: [Entry]) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 14) {
+            cover
             VStack(alignment: .leading, spacing: 2) {
                 Text(set.info.title).font(.broid(22, .bold)).lineLimit(1)
-                Text("\(tracks.count) tracks · \(clock(set.info.duration)) · \(set.info.comments.count) comments read")
+                Text("\(tracks.count) tracks · \(clock(set.info.duration))")
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
@@ -61,21 +62,24 @@ struct TracklistView: View {
                     .disabled(model.job != nil)
                 Button("Open on SoundCloud") { open(set.info.url) }
             } label: {
-                Image(systemName: "ellipsis")
+                Image(systemName: "ellipsis").foregroundStyle(Color.onTeal)
             }
             .menuIndicator(.hidden)
-            .buttonStyle(.glass)
+            .buttonStyle(.glassProminent)
             .fixedSize()
             .accessibilityLabel("More")
-            Button(copied ? "Copied" : "Copy tracklist") {
+            Button(copied ? "Copied" : "Copy tracklist IDs") {
                 copy(tracks.map { "\(clock($0.from))  \(name($0))" }.joined(separator: "\n"))
                 copied = true
             }
             .font(.broid(13, .semibold))
-            .buttonStyle(.glass)
+            .foregroundStyle(Color.onTeal)
+            .buttonStyle(.glassProminent)
         }
         .controlSize(.large)
     }
+
+    private var cover: some View { Cover(url: set.info.artwork, size: 72) }
 
     @ViewBuilder private var status: some View {
         if scanning, let job = model.job {
@@ -142,45 +146,38 @@ struct TracklistView: View {
                     .lineLimit(1)
                     Spacer(minLength: 0)
                     found(entry).frame(width: 76, alignment: .leading)
+                        .opacity(isOpen ? 0 : 1)
                 }
                 .padding(.horizontal, 14)
                 .frame(minHeight: 46)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+        }
+        .overlay(alignment: .trailing) {
             if isOpen && !unknown {
-                HStack(alignment: .center, spacing: 10) {
-                    Text(why(entry))
-                        .font(.broid(12)).foregroundStyle(.secondary)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Button("Copy") { copy(name(entry)) }.buttonStyle(.glass)
+                HStack(spacing: 10) {
+                    Button("Copy ID") { copy(name(entry)) }
+                        .foregroundStyle(Color.onTeal)
+                        .buttonStyle(.glassProminent)
                     Button("Search SoundCloud") { search(entry) }
                         .foregroundStyle(Color.onTeal)
                         .buttonStyle(.glassProminent)
                 }
-                .padding(.leading, Self.timeWidth + 26)
-                .padding(.trailing, 14)
-                .padding(.bottom, 12)
+                .padding(.trailing, 10)
             }
         }
         .background(Color.primary.opacity(isOpen ? 0.07 : 0), in: RoundedRectangle(cornerRadius: 12))
     }
 
     private func found(_ entry: Entry) -> some View {
-        let (text, color): (String, Color) = switch entry.source {
-        case .both: ("Both", .teal_)
-        case .listener: (entry.trusted ? "Comments" : "Unsure", .secondary)
-        case .shazam: (entry.trusted ? "Shazam" : "One-off", .amber)
-        case .unknown: ("", .secondary)
+        let text = switch entry.source {
+        case .both: "Both"
+        case .listener: entry.trusted ? "Comments" : "Unsure"
+        case .shazam: entry.trusted ? "Shazam" : "One-off"
+        case .unknown: ""
         }
-        return Text(text).font(.broid(11, .semibold)).foregroundStyle(color)
-    }
-
-    private func why(_ entry: Entry) -> String {
-        var parts = [entry.quote, entry.note.isEmpty ? nil : entry.note].compactMap { $0 }
-        if entry.source == .shazam && entry.trusted { parts.insert("Heard by Shazam. No comment names it.", at: 0) }
-        return parts.joined(separator: "\n")
+        return Text(text).font(.broid(11, .semibold)).foregroundStyle(.secondary)
     }
 
     private func name(_ entry: Entry) -> String {
@@ -200,5 +197,24 @@ struct TracklistView: View {
 
     private func open(_ link: String) {
         if let url = URL(string: link) { NSWorkspace.shared.open(url) }
+    }
+}
+
+/// A set's cover picture, or a plain square while it loads.
+struct Cover: View {
+    let url: String?
+    let size: CGFloat
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: size * 0.2)
+        AsyncImage(url: url.flatMap(URL.init)) { image in
+            image.resizable().scaledToFill()
+        } placeholder: {
+            Color.primary.opacity(0.08)
+        }
+        .frame(width: size, height: size)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(Color.primary.opacity(0.12)))
+        .accessibilityHidden(true)
     }
 }

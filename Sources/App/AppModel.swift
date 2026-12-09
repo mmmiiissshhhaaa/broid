@@ -10,10 +10,10 @@ final class AppModel: ObservableObject {
         var done = 0
         var total = 0
 
-        /// Shazam is asked about one clip every 3.2 s.
+        /// Shazam is asked about one clip every second or so.
         var timeLeft: String? {
             guard total > done, done > 0 else { return nil }
-            let minutes = Int((Double(total - done) * 3.4 / 60).rounded(.up))
+            let minutes = Int((Double(total - done) * 1.4 / 60).rounded(.up))
             return "about \(minutes) min left"
         }
     }

@@ -13,7 +13,8 @@ extension Color {
     }
 
     static let teal_ = Color(light: 0x0b6e69, dark: 0x5fd4c8)
-    static let onTeal = Color(light: 0xffffff, dark: 0x06211f)
+    /// Text on the accent-colored buttons.
+    static let onTeal = Color.white
     static let amber = Color(light: 0x8a5200, dark: 0xf0b35a)
 }
 

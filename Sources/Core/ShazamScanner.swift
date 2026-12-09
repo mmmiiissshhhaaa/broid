@@ -44,7 +44,7 @@ private final class Request: NSObject, SHSessionDelegate, @unchecked Sendable {
 final class ShazamScanner {
     /// Speeds to retry an unmatched clip at, undoing a DJ's pitch fader.
     static let retrySpeeds = [0.96, 1.04, 0.92, 1.08]
-    private static let spacing = Duration.seconds(3.2)
+    private static let spacing = Duration.seconds(1.0)
 
     private let file: AVAudioFile
     private var lastRequest = ContinuousClock.now - spacing

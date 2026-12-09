@@ -33,6 +33,9 @@ enum Fetcher {
             let webpage_url: String
             let duration: Double?
             let comments: [RawComment]?
+            struct Picture: Decodable { let id: String?; let url: String? }
+            let thumbnail: String?
+            let thumbnails: [Picture]?
         }
         let raw = try JSONDecoder().decode(Raw.self, from: json)
         guard let duration = raw.duration else { throw BroidError("SoundCloud gave no length for this set.") }
@@ -40,8 +43,10 @@ enum Fetcher {
             guard let text = comment.text, let position = comment.start_time else { return nil }
             return Comment(author: comment.author ?? "?", text: text, position: position)
         }.sorted { $0.position < $1.position }
+        let artwork = raw.thumbnails?.first { $0.id == "t500x500" }?.url ?? raw.thumbnail
         return SetInfo(id: raw.id, title: raw.title, uploader: raw.uploader ?? "",
-                       url: raw.webpage_url, duration: duration, comments: comments)
+                       url: raw.webpage_url, duration: duration, comments: comments,
+                       artwork: artwork)
     }
 
     /// A copy already in the folder: an audio file whose tags carry the set's link.

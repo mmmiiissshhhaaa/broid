@@ -23,6 +23,7 @@ struct Engine {
         progress(.fetching)
         let info = try await Fetcher.info(for: pasted)
         var set = store.load(id: info.id) ?? SavedSet(info: info)
+        if set.info.artwork == nil { set.info.artwork = info.artwork }
         if refresh || set.named == nil {
             set.info = info
             set.named = nil

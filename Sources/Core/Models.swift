@@ -14,6 +14,8 @@ struct SetInfo: Codable, Equatable {
     let url: String
     let duration: Double
     let comments: [Comment]
+    /// The set's cover picture.
+    var artwork: String? = nil
 }
 
 /// A track named in the comments. `comments` are indexes into the set's comments.

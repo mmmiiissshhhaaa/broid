@@ -15,7 +15,7 @@ in Settings (⌘,). The same engine also runs from the command line:
 2. **Comments first:** Claude Sonnet 5.5 pulls out the tracks listeners name.
    A name that isn't in the comments it cites is thrown away.
 3. **Shazam fills in:** ShazamKit checks a 12 s clip from every 30 s the
-   comments don't cover, one request every 3.2 s, then retries the misses at
+   comments don't cover, one request every second, then retries the misses at
    other speeds. The copy in Downloads is used if there is one.
 4. **Double-check:** a track Shazam heard once is checked again 45 s later.
 5. **Merge:** comments win. A Shazam track is listed only if it is heard at

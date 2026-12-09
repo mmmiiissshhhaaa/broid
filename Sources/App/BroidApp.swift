@@ -9,7 +9,6 @@ struct BroidApp: App {
         Window("Broid", id: "main") {
             RootView(model: model)
                 .frame(minWidth: 860, minHeight: 560)
-                .tint(.teal_)
                 .font(.broid(13))
         }
         .defaultSize(width: 1060, height: 700)
@@ -52,10 +51,13 @@ struct Sidebar: View {
 
             Section("Recent") {
                 ForEach(model.sets, id: \.info.id) { set in
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(set.info.title).font(.broid(13, .semibold)).lineLimit(1)
-                        Text("\(set.info.uploader) · \(clock(set.info.duration))")
-                            .font(.broid(11)).foregroundStyle(.secondary).lineLimit(1)
+                    HStack(spacing: 10) {
+                        Cover(url: set.info.artwork, size: 36)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(set.info.title).font(.broid(13, .semibold)).lineLimit(1)
+                            Text("\(set.info.uploader) · \(clock(set.info.duration))")
+                                .font(.broid(11)).foregroundStyle(.secondary).lineLimit(1)
+                        }
                     }
                     .padding(.vertical, 3)
                     .tag(set.info.id)
