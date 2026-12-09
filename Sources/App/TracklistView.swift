@@ -8,7 +8,9 @@ struct TracklistView: View {
     @State private var copied = false
     @State private var showComments = false
 
-    private var scanning: Bool { model.job?.id == set.info.id }
+    private var job: AppModel.Job? { model.job(for: set.info.id) }
+    private var scanning: Bool { job != nil }
+    private var error: String? { model.errors[set.info.id] }
     private static let timeWidth: CGFloat = 128
 
     var body: some View {
@@ -64,7 +66,7 @@ struct TracklistView: View {
             Menu {
                 Button("Comments (\(set.info.comments.count))") { showComments = true }
                 Button("Read comments again") { model.start(set.info.url, refresh: true) }
-                    .disabled(model.job != nil)
+                    .disabled(scanning)
                 Button("Open on SoundCloud") { open(set.info.url) }
             } label: {
                 Image(systemName: "ellipsis").foregroundStyle(Color.onTeal)
@@ -87,7 +89,7 @@ struct TracklistView: View {
     private var cover: some View { Cover(url: set.info.artwork, size: 72) }
 
     @ViewBuilder private var status: some View {
-        if scanning, let job = model.job {
+        if let job {
             panel {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
@@ -104,21 +106,22 @@ struct TracklistView: View {
                         ProgressView().progressViewStyle(.linear)
                     }
                 }
-                Button("Stop") { model.stop() }.buttonStyle(.glass)
+                Button("Stop") { model.stop(set.info.id) }
+                    .buttonStyle(.glass)
+                    .disabled(job.stopping)
             }
         } else if set.finished != true {
             panel {
-                Text(model.error ?? "This scan isn’t finished.").foregroundStyle(.secondary)
+                Text(error ?? "This scan isn’t finished.").foregroundStyle(.secondary)
                 Spacer()
                 Button("Resume") { model.start(set.info.url) }
                     .buttonStyle(.glass)
-                    .disabled(model.job != nil)
             }
-        } else if let error = model.error {
+        } else if let error {
             panel {
                 Text(error).foregroundStyle(.red).textSelection(.enabled)
                 Spacer()
-                Button("Dismiss") { model.error = nil }.buttonStyle(.glass)
+                Button("Dismiss") { model.errors[set.info.id] = nil }.buttonStyle(.glass)
             }
         }
     }
@@ -142,7 +145,7 @@ struct TracklistView: View {
                         .font(.broid(12)).monospacedDigit().foregroundStyle(.secondary)
                         .frame(width: Self.timeWidth, alignment: .leading)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(unknown ? "Unknown ID" : entry.title.isEmpty ? "Untitled" : entry.title)
+                        Text(unknown ? "Unknown ID" : entry.title.isEmpty ? "Title unknown" : entry.title)
                             .font(.broid(13, .semibold))
                             .foregroundStyle(unknown ? .secondary : .primary)
                         Text(unknown ? (scanning ? "Not identified yet" : "Nothing recognised") : entry.artist)

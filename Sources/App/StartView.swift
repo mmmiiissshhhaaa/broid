@@ -18,10 +18,10 @@ struct StartView: View {
                     .accessibilityLabel("SoundCloud link")
                 Button("Find tracks", action: find)
                     .font(.broid(13, .semibold))
-                    .foregroundStyle(model.job == nil && !link.isEmpty ? Color.onTeal : .secondary)
+                    .foregroundStyle(link.isEmpty ? .secondary : Color.onTeal)
                     .buttonStyle(.glassProminent)
                     .controlSize(.large)
-                    .disabled(model.job != nil || link.isEmpty)
+                    .disabled(link.isEmpty)
             }
             .padding(.leading, 18)
             .padding([.trailing, .vertical], 8)
@@ -35,13 +35,13 @@ struct StartView: View {
     }
 
     @ViewBuilder private var status: some View {
-        if let job = model.job {
+        if let job = model.fetching.first {
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
-                Text(job.id == nil ? job.stage : "Another set is being scanned. Stop it or wait.")
+                Text(model.fetching.count > 1 ? "Fetching \(model.fetching.count) sets…" : job.stage)
                     .foregroundStyle(.secondary)
             }
-        } else if let error = model.error {
+        } else if let error = model.startError {
             Text(error)
                 .foregroundStyle(.red)
                 .multilineTextAlignment(.center)
@@ -54,11 +54,12 @@ struct StartView: View {
     }
 
     private func find() {
-        guard model.job == nil, !link.isEmpty else { return }
+        guard !link.isEmpty else { return }
         if SoundCloudLink.clean(link) == nil {
-            model.error = "That doesn’t contain a SoundCloud link."
+            model.startError = "That doesn’t contain a SoundCloud link."
         } else {
             model.start(link)
+            link = ""
         }
     }
 }

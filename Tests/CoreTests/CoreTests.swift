@@ -149,7 +149,7 @@ final class AssemblerTests: XCTestCase {
         let alone = Assembler.tracklist(
             named: [named("A", "one", [0])], comments: [comment(1000, "A - one")],
             clips: [], duration: 3000)
-        XCTAssertEqual(alone.first { $0.title == "one" }!.end, 1360)
+        XCTAssertEqual(alone.first { $0.title == "one" }!.end, 1240)
         XCTAssertEqual(alone.last?.source, .unknown)
     }
     func testATrackThatComesBackAfterABlendIsListedOnce() {

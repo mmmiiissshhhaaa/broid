@@ -55,18 +55,42 @@ struct Sidebar: View {
                         Cover(url: set.info.artwork, size: 36)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(set.info.title).font(.broid(13, .semibold)).lineLimit(1)
-                            Text("\(set.info.uploader) · \(clock(set.info.duration))")
+                            Text(subtitle(set))
                                 .font(.broid(11)).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                        Spacer(minLength: 0)
+                        if let job = model.job(for: set.info.id) {
+                            ring(job)
                         }
                     }
                     .padding(.vertical, 3)
                     .tag(set.info.id)
                     .contextMenu {
                         Button("Remove", role: .destructive) { model.delete(set.info.id) }
-                            .disabled(model.job?.id == set.info.id)
+                            .disabled(model.job(for: set.info.id) != nil)
                     }
                 }
             }
+        }
+    }
+}
+
+extension Sidebar {
+    /// The scan's stage while it runs, otherwise who made the set.
+    func subtitle(_ set: SavedSet) -> String {
+        if let job = model.job(for: set.info.id) {
+            if let fraction = job.fraction { return "\(job.stage) · \(Int(fraction * 100))%" }
+            return job.stage
+        }
+        if set.finished != true { return "Not finished · \(clock(set.info.duration))" }
+        return "\(set.info.uploader) · \(clock(set.info.duration))"
+    }
+
+    @ViewBuilder func ring(_ job: AppModel.Job) -> some View {
+        if let fraction = job.fraction {
+            ProgressView(value: fraction).progressViewStyle(.circular).controlSize(.small)
+        } else {
+            ProgressView().controlSize(.small)
         }
     }
 }

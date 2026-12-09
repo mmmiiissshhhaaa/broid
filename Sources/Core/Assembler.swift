@@ -11,8 +11,8 @@ enum Assembler {
     private static let unknownAfter = 180.0
     /// A comment marks one moment, not a whole track. Named only by that
     /// moment, a track is taken to play on for up to this long, or until the
-    /// next track starts.
-    private static let commentPlay = 360.0
+    /// next track starts. What is left stays unknown rather than guessed.
+    private static let commentPlay = 240.0
 
     static func tracklist(named: [NamedTrack], comments: [Comment],
                           clips: [ClipResult], duration: Double) -> [Entry] {
