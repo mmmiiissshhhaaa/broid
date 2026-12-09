@@ -127,6 +127,16 @@ final class AssemblerTests: XCTestCase {
             clips: [clip(420, "B", "two"), clip(450, "B", "two")], duration: 900)
         XCTAssertEqual(list.map(\.source), [.unknown, .listener, .shazam, .unknown])
     }
+    func testRepliesGroupUnderTheCommentAtTheSameMoment() {
+        let threads = Threads.group([
+            Comment(author: "a", text: "id?", position: 100),
+            Comment(author: "b", text: "@a Artist - Title", position: 100),
+            Comment(author: "c", text: "@b thanks", position: 100),
+            Comment(author: "d", text: "great set", position: 100),
+            Comment(author: "e", text: "@zed hello", position: 900),
+        ])
+        XCTAssertEqual(threads.map { $0.comments.count }, [3, 1, 1])
+    }
     func testATrackNamedByOneCommentGetsALength() {
         // Comment at 1000 s; the next track starts at 1200 s, so it runs until then.
         let list = Assembler.tracklist(

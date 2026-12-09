@@ -6,6 +6,7 @@ struct TracklistView: View {
     @State private var open: Int?
     @State private var showAll = false
     @State private var copied = false
+    @State private var showComments = false
 
     private var scanning: Bool { model.job?.id == set.info.id }
     private static let timeWidth: CGFloat = 128
@@ -46,6 +47,9 @@ struct TracklistView: View {
             }
         }
         .padding([.horizontal, .top], 18)
+        .sheet(isPresented: $showComments) {
+            CommentsView(title: set.info.title, comments: set.info.comments)
+        }
     }
 
     private func header(_ tracks: [Entry]) -> some View {
@@ -58,6 +62,7 @@ struct TracklistView: View {
             }
             Spacer(minLength: 0)
             Menu {
+                Button("Comments (\(set.info.comments.count))") { showComments = true }
                 Button("Read comments again") { model.start(set.info.url, refresh: true) }
                     .disabled(model.job != nil)
                 Button("Open on SoundCloud") { open(set.info.url) }
