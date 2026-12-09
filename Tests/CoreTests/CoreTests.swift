@@ -127,6 +127,21 @@ final class AssemblerTests: XCTestCase {
             clips: [clip(420, "B", "two"), clip(450, "B", "two")], duration: 900)
         XCTAssertEqual(list.map(\.source), [.unknown, .listener, .shazam, .unknown])
     }
+    func testATrackNamedByOneCommentGetsALength() {
+        // Comment at 1000 s; the next track starts at 1200 s, so it runs until then.
+        let list = Assembler.tracklist(
+            named: [named("A", "one", [0])], comments: [comment(1000, "A - one")],
+            clips: [clip(1200, "B", "two"), clip(1230, "B", "two")], duration: 3000)
+        let one = list.first { $0.title == "one" }!
+        XCTAssertEqual(one.from, one.start)
+        XCTAssertEqual(one.to, 1200)
+        // With nothing after it, it runs for the usual length, not to the end.
+        let alone = Assembler.tracklist(
+            named: [named("A", "one", [0])], comments: [comment(1000, "A - one")],
+            clips: [], duration: 3000)
+        XCTAssertEqual(alone.first { $0.title == "one" }!.end, 1360)
+        XCTAssertEqual(alone.last?.source, .unknown)
+    }
     func testATrackThatComesBackAfterABlendIsListedOnce() {
         let list = Assembler.tracklist(named: [], comments: [], clips: [
             clip(0, "A", "one"), clip(30, "A", "one"),

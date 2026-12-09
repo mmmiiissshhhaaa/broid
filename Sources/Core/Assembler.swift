@@ -9,6 +9,10 @@ enum Assembler {
     private static let slack = 180.0
     /// Stretches longer than this with nothing named are listed as unknown.
     private static let unknownAfter = 180.0
+    /// A comment marks one moment, not a whole track. Named only by that
+    /// moment, a track is taken to play on for up to this long, or until the
+    /// next track starts.
+    private static let commentPlay = 360.0
 
     static func tracklist(named: [NamedTrack], comments: [Comment],
                           clips: [ClipResult], duration: Double) -> [Entry] {
@@ -42,6 +46,7 @@ enum Assembler {
             }
         }
         entries = deduped(entries.sorted { ($0.start, $0.end) < ($1.start, $1.end) })
+        entries = lengthened(entries, duration: duration)
         entries += unknowns(entries, duration: duration)
         return estimated(entries.sorted { ($0.start, $0.end) < ($1.start, $1.end) },
                          duration: duration)
@@ -130,6 +135,16 @@ enum Assembler {
             if !entry.trusted { entry.note = "Heard once; probably a chance match." }
             return entry
         }
+    }
+
+    /// Gives a track known only from one comment a plausible length.
+    private static func lengthened(_ entries: [Entry], duration: Double) -> [Entry] {
+        var rows = entries
+        for i in rows.indices where rows[i].source == .listener && rows[i].end - rows[i].start < unknownAfter {
+            let next = rows[(i + 1)...].first { $0.trusted && $0.start > rows[i].start }?.start ?? duration
+            rows[i].end = max(rows[i].end, min(rows[i].start + commentPlay, next))
+        }
+        return rows
     }
 
     private static func unknowns(_ entries: [Entry], duration: Double) -> [Entry] {
